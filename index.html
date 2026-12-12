@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Intercambio Navideño Familiar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pino: '#0f2d1f',
+                        pinoClaro: '#184631',
+                        muerdago: '#15803d',
+                        nochebuena: '#b91c1c',
+                        dorado: '#eab308',
+                        nieve: '#fffdf9'
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+
+<body
+    class="min-h-screen bg-gradient-to-b from-pino via-pinoClaro to-pino text-white flex items-center justify-center p-4 relative overflow-x-hidden">
+
+    <!-- Detalles decorativos sutiles -->
+    <div class="pointer-events-none fixed inset-0 opacity-15 select-none text-2xl flex justify-between p-6">
+        <span>❄️</span>
+        <span class="mt-16">✨</span>
+        <span>❄️</span>
+    </div>
+
+    <main
+        class="w-full max-w-md bg-nieve text-slate-800 rounded-3xl shadow-2xl border-4 border-dorado/70 p-6 relative z-10">
+        <!-- Encabezado navideño -->
+        <header class="text-center border-b border-red-100 pb-4">
+            <div
+                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-nochebuena text-xs font-bold tracking-wide uppercase mb-2 border border-red-200">
+                <span>🎄</span>
+                <span>Intercambio Navideño</span>
+                <span>🎅</span>
+            </div>
+            <h1 class="text-2xl font-extrabold text-nochebuena tracking-tight">
+                ¡A quién le toca dar regalo!
+            </h1>
+            <p class="text-sm text-slate-600 mt-1">
+                Solo podrás realizar tu consulta una vez desde este dispositivo.
+            </p>
+        </header>
+
+        <!-- Estado de carga o error -->
+        <div id="estado-carga" class="py-8 text-center">
+            <div
+                class="inline-block w-8 h-8 border-4 border-nochebuena border-t-transparent rounded-full animate-spin mb-3">
+            </div>
+            <p id="mensaje-carga" class="text-sm font-medium text-slate-600">
+                Preparando el sorteo navideño...
+            </p>
+        </div>
+
+        <!-- Paso 1: Seleccionar nombre -->
+        <section id="paso-seleccion" class="hidden mt-5 space-y-4">
+            <div>
+                <label for="select-persona" class="block text-sm font-semibold text-slate-700 mb-2">
+                    Elige tu nombre en la lista:
+                </label>
+                <select id="select-persona"
+                    class="w-full rounded-xl border-2 border-emerald-800/20 bg-white px-4 py-3 text-base font-medium text-slate-800 shadow-sm focus:border-nochebuena focus:outline-none focus:ring-2 focus:ring-red-200">
+                    <option value="">-- Selecciona tu nombre --</option>
+                </select>
+            </div>
+
+            <button id="btn-revelar" onclick="iniciarSimulacion()"
+                class="w-full rounded-xl bg-nochebuena hover:bg-red-800 active:scale-[0.99] text-white font-bold py-3.5 px-4 shadow-lg shadow-red-900/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>🎁</span>
+                <span>Descubrir a quién le regalo</span>
+            </button>
+
+            <p class="text-xs text-center text-slate-500 leading-relaxed">
+                Al confirmar, este teléfono quedará bloqueado para evitar consultar el resultado de otra persona.
+            </p>
+        </section>
+
+        <!-- Paso 2: Resultado y descarga de tarjeta -->
+        <section id="paso-resultado" class="hidden mt-5 space-y-4">
+            <div id="ticket"
+                class="rounded-2xl bg-gradient-to-br from-red-50 via-nieve to-amber-50 border-2 border-dashed border-nochebuena p-5 text-center shadow-inner">
+                <div class="text-xs font-extrabold uppercase tracking-widest text-nochebuena mb-2">
+                    ✦ Tarjeta Navideña de Intercambio ✦
+                </div>
+                <p class="text-sm text-slate-600">
+                    Hola <span id="res-quien-da" class="font-extrabold text-slate-900"></span>,
+                </p>
+                <p class="text-sm text-slate-600 mt-0.5">
+                    tu regalo navideño es para:
+                </p>
+
+                <div id="res-quien-recibe"
+                    class="my-3 py-2 px-3 rounded-xl bg-white/90 border border-amber-300 text-2xl font-black text-muerdago tracking-wide min-h-[3.25rem] flex items-center justify-center">
+                </div>
+
+                <p class="text-[11px] text-slate-500">
+                    Guarda esta imagen y mantén el secreto 🤫🎄
+                </p>
+            </div>
+
+            <button id="btn-guardar" onclick="descargarImagen()" disabled
+                class="w-full rounded-xl bg-muerdago hover:bg-green-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3.5 px-4 shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>📸</span>
+                <span>Guardar imagen en mi dispositivo</span>
+            </button>
+
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-center">
+                <p id="aviso-bloqueo" class="text-xs font-semibold text-amber-900">
+                    🔒 Este dispositivo ya registró esta consulta y no puede sortear ni ver otro nombre.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 1. PEGA AQUÍ EL TEXTO CIFRADO GENERADO EN generator.html
+        const SORTEO_CIFRADO = "5yXAklgr8ULdmnU8Uss/C4OKq/bw5/AlIi7IHMrrOkmAsSoaECpHXi9sl8gjEZlQCGFzPMg1hbLtlqZAS5NnlpkyCYnk28lVPnV/A8xI7LhZ8t1TxSmuQtRzuJ41czOS4omaVQ0J633wo5+oKOkVxa8N4zBHOEaHOSDeayJHyeRI8jG9tyTJSYD9lI/ayEfSQ/MT3Bu1RltDpIdBJyQJOZ8XJ8lV16CMFtxvmNqdIWhicuytLlqFlnAyCA0jktOel2q6m6Q3oNHFOhW+XLm6poRMdKn9YuNDOCyXVdzyRz/sxtEaYPS4DvFysmp+0ldQSxYDpDHNWtIKoqwqpYi8z+pcnWIHfVIxSQ1oblKPd5yxGG9GcHSBOQXeWw9OkRGzpGNUW60/y97UgdG+JcjouPCZd9tefRtcWxoLyKVyZr+KPEecN/XVrLxklNMK88sHw3p3ICz846TwvGqRSXxqNc3t4vt40IB7/ooPMGdWufc2NmxtT7EN/T4yOuvDREmj7E8MaNU7tSZIPSNKec85aUsBZ7VfZLjhs2hKTzD1REejjQg0/ucbMmjTaSCFID14vCanFz6X3VxZZf4mST8=";
+
+        // 2. PON AQUÍ LA MISMA CLAVE SECRETA QUE USAS EN generator.html
+        const CLAVE_SECRETA = "N4v1d4d-S3cr3T2026";
+
+        // Clave única en localStorage ligada al sorteo para bloquear este dispositivo
+        const STORAGE_KEY_BLOQUEO = "intercambio_navidad_bloqueo_" + btoa(SORTEO_CIFRADO.slice(0, 24)).replace(/=/g, "");
+
+        let PARTICIPANTES = [];
+        let ASIGNACIONES = {};
+
+        async function derivarClave(password, salt) {
+            const enc = new TextEncoder();
+            const baseKey = await crypto.subtle.importKey(
+                "raw",
+                enc.encode(password),
+                "PBKDF2",
+                false,
+                ["deriveKey"]
+            );
+            return crypto.subtle.deriveKey(
+                { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+                baseKey,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["decrypt"]
+            );
+        }
+
+        function mostrarResultadoBloqueado(quienDa, quienRecibe, animar = false) {
+            document.getElementById("estado-carga").classList.add("hidden");
+            document.getElementById("paso-seleccion").classList.add("hidden");
+            document.getElementById("paso-resultado").classList.remove("hidden");
+
+            document.getElementById("res-quien-da").textContent = quienDa;
+            const destinoEl = document.getElementById("res-quien-recibe");
+            const btnGuardar = document.getElementById("btn-guardar");
+
+            if (!animar) {
+                destinoEl.textContent = quienRecibe;
+                btnGuardar.disabled = false;
+                return;
+            }
+
+            destinoEl.classList.add("italic", "text-nochebuena");
+            destinoEl.classList.remove("text-muerdago");
+            btnGuardar.disabled = true;
+
+            let ticks = 0;
+            const intervalo = setInterval(() => {
+                destinoEl.textContent = PARTICIPANTES[ticks % PARTICIPANTES.length] || "🎁";
+                ticks++;
+
+                if (ticks >= 14) {
+                    clearInterval(intervalo);
+                    destinoEl.classList.remove("italic", "text-nochebuena");
+                    destinoEl.classList.add("text-muerdago");
+                    destinoEl.textContent = quienRecibe;
+                    btnGuardar.disabled = false;
+                }
+            }, 85);
+        }
+
+        async function inicializarPagina() {
+            const mensajeCarga = document.getElementById("mensaje-carga");
+
+            try {
+                if (!SORTEO_CIFRADO || SORTEO_CIFRADO === "PEGA_AQUI_TU_CODIGO_CIFRADO") {
+                    mensajeCarga.textContent = "Falta configurar el código cifrado en index.html.";
+                    return;
+                }
+
+                const binario = Uint8Array.from(atob(SORTEO_CIFRADO.trim()), c => c.charCodeAt(0));
+                const salt = binario.slice(0, 16);
+                const iv = binario.slice(16, 28);
+                const datosCifrados = binario.slice(28);
+
+                const key = await derivarClave(CLAVE_SECRETA, salt);
+                const planoBuffer = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv },
+                    key,
+                    datosCifrados
+                );
+
+                const datos = JSON.parse(new TextDecoder().decode(planoBuffer));
+                PARTICIPANTES = Array.isArray(datos.participantes) ? datos.participantes : [];
+                ASIGNACIONES = datos.asignaciones || {};
+
+                // Revisar si este dispositivo ya hizo la consulta
+                const guardadoPrevio = localStorage.getItem(STORAGE_KEY_BLOQUEO);
+                if (guardadoPrevio) {
+                    const registro = JSON.parse(guardadoPrevio);
+                    if (registro?.quienDa && ASIGNACIONES[registro.quienDa]) {
+                        mostrarResultadoBloqueado(registro.quienDa, ASIGNACIONES[registro.quienDa], false);
+                        return;
+                    }
+                }
+
+                // Llenar selector si aún no se ha consultado en este dispositivo
+                const select = document.getElementById("select-persona");
+                PARTICIPANTES.forEach(nombre => {
+                    const opt = document.createElement("option");
+                    opt.value = nombre;
+                    opt.textContent = nombre;
+                    select.appendChild(opt);
+                });
+
+                document.getElementById("estado-carga").classList.add("hidden");
+                document.getElementById("paso-seleccion").classList.remove("hidden");
+            } catch (err) {
+                mensajeCarga.textContent = "No se pudo desencriptar el sorteo. Revisa el código cifrado y la clave.";
+            }
+        }
+
+        function iniciarSimulacion() {
+            // Doble verificación de bloqueo antes de revelar
+            if (localStorage.getItem(STORAGE_KEY_BLOQUEO)) {
+                const registro = JSON.parse(localStorage.getItem(STORAGE_KEY_BLOQUEO));
+                mostrarResultadoBloqueado(registro.quienDa, ASIGNACIONES[registro.quienDa], false);
+                return;
+            }
+
+            const quienDa = document.getElementById("select-persona").value;
+            if (!quienDa) {
+                alert("Por favor selecciona tu nombre antes de continuar.");
+                return;
+            }
+
+            const destinoFinal = ASIGNACIONES[quienDa];
+            if (!destinoFinal) {
+                alert("No se encontró asignación para el nombre seleccionado.");
+                return;
+            }
+
+            // Bloquear inmediatamente el dispositivo para este sorteo
+            localStorage.setItem(STORAGE_KEY_BLOQUEO, JSON.stringify({
+                quienDa,
+                fecha: new Date().toISOString()
+            }));
+
+            mostrarResultadoBloqueado(quienDa, destinoFinal, true);
+        }
+
+        function descargarImagen() {
+            const ticket = document.getElementById("ticket");
+            const quienDa = document.getElementById("res-quien-da").textContent;
+
+            html2canvas(ticket, { scale: 2, backgroundColor: null }).then(canvas => {
+                const link = document.createElement("a");
+                link.download = `Intercambio_Navideno_${quienDa}.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        }
+
+        inicializarPagina();
+    </script>
+</body>
+
+</html>
